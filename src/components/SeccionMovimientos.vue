@@ -120,15 +120,16 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Fecha</th><th>Código</th><th>Producto</th><th>Cantidad</th><th>Empleado / Proveedor</th><th>Observaciones</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Código</th><th>Producto</th><th>Cantidad</th><th>Registrado por</th><th>Proveedor</th><th>Observaciones</th></tr></thead>
           <tbody>
-            <tr v-if="historialIngresosActivo.length === 0"><td colspan="6"><div class="empty">Sin ingresos registrados</div></td></tr>
+            <tr v-if="historialIngresosActivo.length === 0"><td colspan="7"><div class="empty">Sin ingresos registrados</div></td></tr>
             <tr v-for="(m, i) in [...historialIngresosActivo].reverse()" :key="'ing-'+i">
               <td style="font-size:12px;color:var(--text2)">{{ m.fecha }}</td>
               <td><code style="font-size:11px;color:var(--orange)">{{ m.codigo }}</code></td>
               <td>{{ m.nombre }}</td>
               <td style="font-weight:500;color:var(--green)">+{{ m.cantidad }}</td>
-              <td style="color:var(--text2)">{{ m.empleado }}</td>
+              <td style="color:var(--orange);font-weight:500">{{ m.empleado_registro || '-' }}</td>
+              <td style="color:var(--text2)">{{ m.empleado || '-' }}</td>
               <td style="color:var(--text2);font-size:12px">{{ m.obs || '-' }}</td>
             </tr>
           </tbody>
@@ -145,15 +146,16 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Fecha</th><th>Código</th><th>Producto</th><th>Cantidad</th><th>Empleado / Cliente</th><th>Observaciones</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Código</th><th>Producto</th><th>Cantidad</th><th>Registrado por</th><th>Cliente</th><th>Observaciones</th></tr></thead>
           <tbody>
-            <tr v-if="historialEgresosActivo.length === 0"><td colspan="6"><div class="empty">Sin egresos registrados</div></td></tr>
+            <tr v-if="historialEgresosActivo.length === 0"><td colspan="7"><div class="empty">Sin egresos registrados</div></td></tr>
             <tr v-for="(m, i) in [...historialEgresosActivo].reverse()" :key="'egr-'+i">
               <td style="font-size:12px;color:var(--text2)">{{ m.fecha }}</td>
               <td><code style="font-size:11px;color:var(--orange)">{{ m.codigo }}</code></td>
               <td>{{ m.nombre }}</td>
               <td style="font-weight:500;color:var(--orange)">-{{ m.cantidad }}</td>
-              <td style="color:var(--text2)">{{ m.empleado }}</td>
+              <td style="color:var(--orange);font-weight:500">{{ m.empleado_registro || '-' }}</td>
+              <td style="color:var(--text2)">{{ m.empleado || '-' }}</td>
               <td style="color:var(--text2);font-size:12px">{{ m.obs || '-' }}</td>
             </tr>
           </tbody>
@@ -174,6 +176,7 @@ export default {
     egresos: Array,
     ingresosPerfumeria: Array,
     egresosPerfumeria: Array,
+    nombreUsuario: String,  // nombre del empleado logueado (no editable)
   },
   emits: ['confirmar-compra', 'confirmar-venta', 'confirmar-compra-perf', 'confirmar-venta-perf', 'toast'],
   data() {
@@ -244,7 +247,8 @@ export default {
       if (!numero || !tipo || !fecha || !proveedor) { this.$emit('toast', 'Completá los datos del comprobante'); return }
       if (detalle.length === 0) { this.$emit('toast', 'Agregá al menos un producto'); return }
       const evento = this.seccion === 'medicamentos' ? 'confirmar-compra' : 'confirmar-compra-perf'
-      this.$emit(evento, { ...this.comp })
+      // Agrega el nombre del empleado logueado automáticamente, no editable
+      this.$emit(evento, { ...this.comp, empleado: this.nombreUsuario })
       this.limpiarComp()
     },
     confirmarVenta() {
@@ -256,7 +260,8 @@ export default {
         if (prod && l.cantidad > prod.stock) { this.$emit('toast', 'Stock insuficiente para ' + l.nombre); return }
       }
       const evento = this.seccion === 'medicamentos' ? 'confirmar-venta' : 'confirmar-venta-perf'
-      this.$emit(evento, { ...this.venta })
+      // Agrega el nombre del empleado logueado automáticamente, no editable
+      this.$emit(evento, { ...this.venta, empleado: this.nombreUsuario })
       this.limpiarVenta()
     },
 

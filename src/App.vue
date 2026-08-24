@@ -1,155 +1,206 @@
 <template>
   <div class="app">
 
-    <AppHeader
-      :horaActual="horaActual"
-      :seccionActiva="seccionActiva"
-      @cambiar-seccion="showSection"
+    <!-- Si no hay sesión, muestra el login -->
+    <SeccionLogin
+      v-if="!sesionActiva"
+      @login-exitoso="onLoginExitoso"
     />
 
-    <main class="main">
+    <!-- Si hay sesión, muestra el sistema completo -->
+    <template v-else>
 
-      <div v-if="cargando" class="empty">Cargando datos del servidor...</div>
-      <div v-else-if="errorConexion" class="alert-box">
-        ⚠ No se pudo conectar con el servidor ({{ API_URL }}). Verificá que el backend (npm run dev) y MySQL (XAMPP) estén corriendo.
-      </div>
+      <AppHeader
+        :horaActual="horaActual"
+        :seccionActiva="seccionActiva"
+        :nombreUsuario="nombreUsuario"
+        @cambiar-seccion="showSection"
+        @cerrar-sesion="cerrarSesion"
+      />
 
-      <template v-else>
-        <SeccionDashboard
-          v-if="seccionActiva === 'dashboard'"
-          :medicamentos="medicamentos"
-          :perfumeria="perfumeria"
-          :ingresos="ingresos"
-          :egresos="egresos"
-          :ingresosPerfumeria="ingresosPerfumeria"
-          :egresosPerfumeria="egresosPerfumeria"
-        />
+      <main class="main">
+        <div v-if="cargando" class="empty">Cargando datos del servidor...</div>
+        <div v-else-if="errorConexion" class="alert-box">
+          ⚠ No se pudo conectar con el servidor ({{ API_URL }}). Verificá que el backend y MySQL estén corriendo.
+        </div>
 
-        <SeccionMedicamentos
-          v-if="seccionActiva === 'medicamentos'"
-          :medicamentos="medicamentos"
-          @eliminar="eliminarMed"
-          @editar="guardarEdicionMed"
-          @ir-a-registrar="showSection('registrar')"
-        />
+        <template v-else>
+          <SeccionDashboard
+            v-if="seccionActiva === 'dashboard'"
+            :medicamentos="medicamentos"
+            :perfumeria="perfumeria"
+            :ingresos="ingresos"
+            :egresos="egresos"
+            :ingresosPerfumeria="ingresosPerfumeria"
+            :egresosPerfumeria="egresosPerfumeria"
+          />
+          <SeccionMedicamentos
+            v-if="seccionActiva === 'medicamentos'"
+            :medicamentos="medicamentos"
+            @eliminar="eliminarMed"
+            @editar="guardarEdicionMed"
+            @ir-a-registrar="showSection('registrar')"
+          />
+          <SeccionPerfumeria
+            v-if="seccionActiva === 'perfumeria'"
+            :perfumeria="perfumeria"
+            @eliminar="eliminarPerf"
+            @editar="guardarEdicionPerf"
+            @ir-a-registrar="showSection('registrar')"
+          />
+          <SeccionMovimientos
+            v-if="seccionActiva === 'movimientos'"
+            :medicamentos="medicamentos"
+            :perfumeria="perfumeria"
+            :ingresos="ingresos"
+            :egresos="egresos"
+            :ingresosPerfumeria="ingresosPerfumeria"
+            :egresosPerfumeria="egresosPerfumeria"
+            :nombreUsuario="nombreUsuario"
+            @confirmar-compra="confirmarCompra"
+            @confirmar-venta="confirmarVenta"
+            @confirmar-compra-perf="confirmarCompraPerf"
+            @confirmar-venta-perf="confirmarVentaPerf"
+            @toast="showToast"
+          />
+          <SeccionVencimientos
+            v-if="seccionActiva === 'vencimientos'"
+            :medicamentos="medicamentos"
+            :perfumeria="perfumeria"
+          />
+          <SeccionRegistrar
+            v-if="seccionActiva === 'registrar'"
+            :medicamentos="medicamentos"
+            :perfumeria="perfumeria"
+            @registrar-med="agregarMedicamento"
+            @registrar-perf="agregarPerfumeria"
+            @toast="showToast"
+          />
+        </template>
+      </main>
 
-        <SeccionPerfumeria
-          v-if="seccionActiva === 'perfumeria'"
-          :perfumeria="perfumeria"
-          @eliminar="eliminarPerf"
-          @editar="guardarEdicionPerf"
-          @ir-a-registrar="showSection('registrar')"
-        />
+      <div class="toast" :class="{ show: toastVisible }">{{ toastMsg }}</div>
 
-        <SeccionMovimientos
-          v-if="seccionActiva === 'movimientos'"
-          :medicamentos="medicamentos"
-          :perfumeria="perfumeria"
-          :ingresos="ingresos"
-          :egresos="egresos"
-          :ingresosPerfumeria="ingresosPerfumeria"
-          :egresosPerfumeria="egresosPerfumeria"
-          @confirmar-compra="confirmarCompra"
-          @confirmar-venta="confirmarVenta"
-          @confirmar-compra-perf="confirmarCompraPerf"
-          @confirmar-venta-perf="confirmarVentaPerf"
-          @toast="showToast"
-        />
-
-        <SeccionVencimientos
-          v-if="seccionActiva === 'vencimientos'"
-          :medicamentos="medicamentos"
-          :perfumeria="perfumeria"
-        />
-
-        <SeccionRegistrar
-          v-if="seccionActiva === 'registrar'"
-          :medicamentos="medicamentos"
-          :perfumeria="perfumeria"
-          @registrar-med="agregarMedicamento"
-          @registrar-perf="agregarPerfumeria"
-          @toast="showToast"
-        />
-      </template>
-
-    </main>
-
-    <div class="toast" :class="{ show: toastVisible }">{{ toastMsg }}</div>
-
+    </template>
   </div>
 </template>
 
 <script>
-import AppHeader from './components/AppHeader.vue'
-import SeccionDashboard from './components/SeccionDashboard.vue'
+import SeccionLogin      from './components/SeccionLogin.vue'
+import AppHeader         from './components/AppHeader.vue'
+import SeccionDashboard  from './components/SeccionDashboard.vue'
 import SeccionMedicamentos from './components/SeccionMedicamentos.vue'
 import SeccionPerfumeria from './components/SeccionPerfumeria.vue'
 import SeccionMovimientos from './components/SeccionMovimientos.vue'
 import SeccionVencimientos from './components/SeccionVencimientos.vue'
-import SeccionRegistrar from './components/SeccionRegistrar.vue'
+import SeccionRegistrar  from './components/SeccionRegistrar.vue'
 
 const API_URL = 'http://localhost:3000/api'
 
 export default {
   name: 'App',
-  components: { AppHeader, SeccionDashboard, SeccionMedicamentos, SeccionPerfumeria, SeccionMovimientos, SeccionVencimientos, SeccionRegistrar },
+  components: {
+    SeccionLogin, AppHeader, SeccionDashboard, SeccionMedicamentos,
+    SeccionPerfumeria, SeccionMovimientos, SeccionVencimientos, SeccionRegistrar,
+  },
   data() {
     return {
       API_URL,
+      sesionActiva:  false,
+      nombreUsuario: '',
+      token:         '',
       seccionActiva: 'dashboard',
-      horaActual: '--:--',
-      toastMsg: '', toastVisible: false,
-      cargando: true, errorConexion: false,
-      medicamentos: [],
-      perfumeria: [],
-      ingresos: [],
-      egresos: [],
-      ingresosPerfumeria: [],
-      egresosPerfumeria: [],
-
-      // ── ESP32 WebSocket Scanner ──
-      esp32Ws: null,
-      esp32Ip: '192.168.X.X',   // ← reemplazá con la IP real del ESP32 (Serial Monitor)
+      horaActual:    '--:--',
+      toastMsg:      '',
+      toastVisible:  false,
+      cargando:      true,
+      errorConexion: false,
+      medicamentos:         [],
+      perfumeria:           [],
+      ingresos:             [],
+      egresos:              [],
+      ingresosPerfumeria:   [],
+      egresosPerfumeria:    [],
+      // ESP32 Scanner
+      esp32Ws:               null,
+      esp32Ip:               '192.168.X.X',
       ultimoCodigoEscaneado: '',
     }
   },
   methods: {
+    // ── Sesión ──────────────────────────────────────────────────
+    onLoginExitoso(data) {
+      this.token         = data.token
+      this.nombreUsuario = data.nombre
+      this.sesionActiva  = true
+      this.cargarDatos()
+    },
+
+    cerrarSesion() {
+      sessionStorage.removeItem('token')
+      sessionStorage.removeItem('nombre')
+      sessionStorage.removeItem('usuario')
+      this.token         = ''
+      this.nombreUsuario = ''
+      this.sesionActiva  = false
+      this.medicamentos  = []
+      this.perfumeria    = []
+      this.ingresos      = []
+      this.egresos       = []
+      this.ingresosPerfumeria  = []
+      this.egresosPerfumeria   = []
+    },
+
+    // ── Headers con token para todos los fetch ──────────────────
+    authHeaders() {
+      return {
+        'Content-Type':  'application/json',
+        'Authorization': `Bearer ${this.token}`,
+      }
+    },
+
     showSection(id) { this.seccionActiva = id },
+
     showToast(msg) {
-      this.toastMsg = msg; this.toastVisible = true
+      this.toastMsg     = msg
+      this.toastVisible = true
       setTimeout(() => { this.toastVisible = false }, 3000)
     },
 
-    // ── Carga inicial ──
+    // ── Carga inicial ───────────────────────────────────────────
     async cargarDatos() {
-      this.cargando = true; this.errorConexion = false
+      this.cargando      = true
+      this.errorConexion = false
       try {
+        const headers = { 'Authorization': `Bearer ${this.token}` }
         const [rMed, rPerf, rIng, rEgr, rIngP, rEgrP] = await Promise.all([
-          fetch(`${API_URL}/medicamentos`),
-          fetch(`${API_URL}/perfumeria`),
-          fetch(`${API_URL}/historial-ingresos`),
-          fetch(`${API_URL}/historial-egresos`),
-          fetch(`${API_URL}/historial-ingresos-perfumeria`),
-          fetch(`${API_URL}/historial-egresos-perfumeria`),
+          fetch(`${API_URL}/medicamentos`,                  { headers }),
+          fetch(`${API_URL}/perfumeria`,                    { headers }),
+          fetch(`${API_URL}/historial-ingresos`,            { headers }),
+          fetch(`${API_URL}/historial-egresos`,             { headers }),
+          fetch(`${API_URL}/historial-ingresos-perfumeria`, { headers }),
+          fetch(`${API_URL}/historial-egresos-perfumeria`,  { headers }),
         ])
-        if (!rMed.ok || !rPerf.ok || !rIng.ok || !rEgr.ok || !rIngP.ok || !rEgrP.ok) throw new Error('Error del servidor')
-        this.medicamentos = await rMed.json()
-        this.perfumeria = await rPerf.json()
-        this.ingresos = await rIng.json()
-        this.egresos = await rEgr.json()
+        if (!rMed.ok || !rPerf.ok || !rIng.ok || !rEgr.ok || !rIngP.ok || !rEgrP.ok)
+          throw new Error('Error del servidor')
+        this.medicamentos       = await rMed.json()
+        this.perfumeria         = await rPerf.json()
+        this.ingresos           = await rIng.json()
+        this.egresos            = await rEgr.json()
         this.ingresosPerfumeria = await rIngP.json()
-        this.egresosPerfumeria = await rEgrP.json()
+        this.egresosPerfumeria  = await rEgrP.json()
       } catch (err) {
-        console.error(err); this.errorConexion = true
+        console.error(err)
+        this.errorConexion = true
       } finally {
         this.cargando = false
       }
     },
 
-    // ── Medicamentos ──
+    // ── Medicamentos ────────────────────────────────────────────
     async agregarMedicamento(med) {
       try {
-        const res = await fetch(`${API_URL}/medicamentos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(med) })
+        const res  = await fetch(`${API_URL}/medicamentos`, { method: 'POST', headers: this.authHeaders(), body: JSON.stringify(med) })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al registrar'); return }
         this.medicamentos.push(data)
@@ -159,7 +210,7 @@ export default {
     async eliminarMed(id) {
       if (!confirm('¿Eliminar este medicamento?')) return
       try {
-        const res = await fetch(`${API_URL}/medicamentos/${id}`, { method: 'DELETE' })
+        const res  = await fetch(`${API_URL}/medicamentos/${id}`, { method: 'DELETE', headers: this.authHeaders() })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al eliminar'); return }
         this.medicamentos = this.medicamentos.filter(m => m.id !== id)
@@ -168,7 +219,7 @@ export default {
     },
     async guardarEdicionMed(data) {
       try {
-        const res = await fetch(`${API_URL}/medicamentos/${data.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        const res        = await fetch(`${API_URL}/medicamentos/${data.id}`, { method: 'PUT', headers: this.authHeaders(), body: JSON.stringify(data) })
         const actualizado = await res.json()
         if (!res.ok) { this.showToast(actualizado.error || 'Error al actualizar'); return }
         const idx = this.medicamentos.findIndex(m => m.id === data.id)
@@ -177,10 +228,10 @@ export default {
       } catch { this.showToast('No se pudo conectar con el servidor') }
     },
 
-    // ── Perfumería ──
+    // ── Perfumería ──────────────────────────────────────────────
     async agregarPerfumeria(prod) {
       try {
-        const res = await fetch(`${API_URL}/perfumeria`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prod) })
+        const res  = await fetch(`${API_URL}/perfumeria`, { method: 'POST', headers: this.authHeaders(), body: JSON.stringify(prod) })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al registrar'); return }
         this.perfumeria.push(data)
@@ -190,7 +241,7 @@ export default {
     async eliminarPerf(id) {
       if (!confirm('¿Eliminar este producto?')) return
       try {
-        const res = await fetch(`${API_URL}/perfumeria/${id}`, { method: 'DELETE' })
+        const res  = await fetch(`${API_URL}/perfumeria/${id}`, { method: 'DELETE', headers: this.authHeaders() })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al eliminar'); return }
         this.perfumeria = this.perfumeria.filter(p => p.id !== id)
@@ -199,7 +250,7 @@ export default {
     },
     async guardarEdicionPerf(data) {
       try {
-        const res = await fetch(`${API_URL}/perfumeria/${data.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        const res        = await fetch(`${API_URL}/perfumeria/${data.id}`, { method: 'PUT', headers: this.authHeaders(), body: JSON.stringify(data) })
         const actualizado = await res.json()
         if (!res.ok) { this.showToast(actualizado.error || 'Error al actualizar'); return }
         const idx = this.perfumeria.findIndex(p => p.id === data.id)
@@ -208,10 +259,10 @@ export default {
       } catch { this.showToast('No se pudo conectar con el servidor') }
     },
 
-    // ── Compras medicamentos ──
+    // ── Compras medicamentos ────────────────────────────────────
     async confirmarCompra(comp) {
       try {
-        const res = await fetch(`${API_URL}/compras`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(comp) })
+        const res  = await fetch(`${API_URL}/compras`, { method: 'POST', headers: this.authHeaders(), body: JSON.stringify(comp) })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al confirmar'); return }
         this.showToast(data.mensaje)
@@ -219,10 +270,10 @@ export default {
       } catch { this.showToast('No se pudo conectar con el servidor') }
     },
 
-    // ── Ventas medicamentos ──
+    // ── Ventas medicamentos ─────────────────────────────────────
     async confirmarVenta(venta) {
       try {
-        const res = await fetch(`${API_URL}/ventas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(venta) })
+        const res  = await fetch(`${API_URL}/ventas`, { method: 'POST', headers: this.authHeaders(), body: JSON.stringify(venta) })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al confirmar'); return }
         this.showToast(data.mensaje)
@@ -230,10 +281,10 @@ export default {
       } catch { this.showToast('No se pudo conectar con el servidor') }
     },
 
-    // ── Compras perfumería ──
+    // ── Compras perfumería ──────────────────────────────────────
     async confirmarCompraPerf(comp) {
       try {
-        const res = await fetch(`${API_URL}/movimientos-perfumeria/compras`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(comp) })
+        const res  = await fetch(`${API_URL}/movimientos-perfumeria/compras`, { method: 'POST', headers: this.authHeaders(), body: JSON.stringify(comp) })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al confirmar'); return }
         this.showToast(data.mensaje)
@@ -241,10 +292,10 @@ export default {
       } catch { this.showToast('No se pudo conectar con el servidor') }
     },
 
-    // ── Ventas perfumería ──
+    // ── Ventas perfumería ───────────────────────────────────────
     async confirmarVentaPerf(venta) {
       try {
-        const res = await fetch(`${API_URL}/movimientos-perfumeria/ventas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(venta) })
+        const res  = await fetch(`${API_URL}/movimientos-perfumeria/ventas`, { method: 'POST', headers: this.authHeaders(), body: JSON.stringify(venta) })
         const data = await res.json()
         if (!res.ok) { this.showToast(data.error || 'Error al confirmar'); return }
         this.showToast(data.mensaje)
@@ -252,50 +303,41 @@ export default {
       } catch { this.showToast('No se pudo conectar con el servidor') }
     },
 
-    // ── ESP32 WebSocket Scanner ──
+    // ── ESP32 Scanner ───────────────────────────────────────────
     conectarEsp32Scanner() {
       const url = `ws://${this.esp32Ip}/ws`
-      console.log('Conectando al ESP32 scanner:', url)
-
       this.esp32Ws = new WebSocket(url)
-
-      this.esp32Ws.onopen = () => {
-        console.log('✓ ESP32 scanner conectado')
-        this.showToast('Lector BR-400 inalámbrico conectado ✓')
-      }
-
+      this.esp32Ws.onopen    = () => { this.showToast('Lector BR-400 inalámbrico conectado ✓') }
       this.esp32Ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data)
           if (data.tipo === 'barcode' && data.codigo) {
             this.ultimoCodigoEscaneado = data.codigo
-            console.log('Código recibido del BR-400:', data.codigo)
           }
-        } catch (e) {
-          console.error('Error parseando mensaje del ESP32:', e)
-        }
+        } catch (e) { console.error('Error del scanner:', e) }
       }
-
-      // Reconexión automática si se pierde la conexión WiFi
-      this.esp32Ws.onclose = () => {
-        console.warn('ESP32 desconectado. Reintentando en 5 segundos...')
-        setTimeout(() => this.conectarEsp32Scanner(), 5000)
-      }
-
-      this.esp32Ws.onerror = (err) => {
-        console.error('Error ESP32 scanner:', err)
-      }
+      this.esp32Ws.onclose = () => { setTimeout(() => this.conectarEsp32Scanner(), 5000) }
     },
 
     updateClock() {
       this.horaActual = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     },
   },
+
   mounted() {
     this.updateClock()
     setInterval(this.updateClock, 1000)
-    this.cargarDatos()
-    this.conectarEsp32Scanner()  // ← conecta el lector inalámbrico al arrancar
+    this.conectarEsp32Scanner()
+
+    // Verifica si ya había una sesión activa (por si recarga la página)
+    const token   = sessionStorage.getItem('token')
+    const nombre  = sessionStorage.getItem('nombre')
+    if (token && nombre) {
+      this.token         = token
+      this.nombreUsuario = nombre
+      this.sesionActiva  = true
+      this.cargarDatos()
+    }
   },
 }
 </script>
@@ -344,6 +386,7 @@ body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-s
 .btn { border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 10px 20px; border-radius: 6px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
 .btn-primary { background: var(--orange); color: #000; }
 .btn-primary:hover { background: var(--orange2); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-secondary { background: transparent; color: var(--orange); border: 1px solid var(--border-o); }
 .btn-secondary:hover { background: rgba(255,107,0,0.08); }
 .btn-danger { background: transparent; color: var(--red); border: 1px solid rgba(239,68,68,0.3); }

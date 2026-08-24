@@ -56,10 +56,6 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Empleado que registra *</label>
-          <input type="text" v-model="med.empleado" placeholder="Nombre completo">
-        </div>
-        <div class="form-group">
           <label>Observaciones</label>
           <input type="text" v-model="med.obs" placeholder="Notas adicionales...">
         </div>
@@ -118,10 +114,6 @@
           <label>Precio ($)</label>
           <input type="number" v-model="perf.precio" placeholder="0.00" min="0" step="0.01">
         </div>
-        <div class="form-group">
-          <label>Empleado que registra *</label>
-          <input type="text" v-model="perf.empleado" placeholder="Nombre completo">
-        </div>
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" @click="registrarPerfumeria">Guardar producto</button>
@@ -142,14 +134,14 @@ export default {
   data() {
     return {
       modo: 'medicamento',
-      med: { codigo: '', nombre: '', laboratorio: '', presentacion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', empleado: '', obs: '' },
-      perf: { codigo: '', nombre: '', marca: '', descripcion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', precio: '', empleado: '' },
+      med: { codigo: '', nombre: '', laboratorio: '', presentacion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', obs: '' },
+      perf: { codigo: '', nombre: '', marca: '', descripcion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', precio: '' },
     }
   },
   methods: {
     registrarMedicamento() {
-      const { codigo, nombre, vencimiento, empleado } = this.med
-      if (!codigo || !nombre || !vencimiento || !empleado) { this.$emit('toast', 'Completá los campos obligatorios (*)'); return }
+      const { codigo, nombre, vencimiento } = this.med
+      if (!codigo || !nombre || !vencimiento) { this.$emit('toast', 'Completá los campos obligatorios (*)'); return }
       if (this.medicamentos.find(m => m.codigo === codigo)) { this.$emit('toast', 'Ya existe un medicamento con ese código'); return }
       this.$emit('registrar-med', {
         codigo, nombre,
@@ -164,11 +156,11 @@ export default {
       this.limpiarMed()
     },
     limpiarMed() {
-      this.med = { codigo: '', nombre: '', laboratorio: '', presentacion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', empleado: '', obs: '' }
+      this.med = { codigo: '', nombre: '', laboratorio: '', presentacion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', obs: '' }
     },
     registrarPerfumeria() {
-      const { codigo, nombre, empleado } = this.perf
-      if (!codigo || !nombre || !empleado) { this.$emit('toast', 'Completá los campos obligatorios (*)'); return }
+      const { codigo, nombre } = this.perf
+      if (!codigo || !nombre) { this.$emit('toast', 'Completá los campos obligatorios (*)'); return }
       if (this.perfumeria.find(p => p.codigo === codigo)) { this.$emit('toast', 'Ya existe un producto con ese código'); return }
       this.$emit('registrar-perf', {
         codigo, nombre,
@@ -183,7 +175,7 @@ export default {
       this.limpiarPerf()
     },
     limpiarPerf() {
-      this.perf = { codigo: '', nombre: '', marca: '', descripcion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', precio: '', empleado: '' }
+      this.perf = { codigo: '', nombre: '', marca: '', descripcion: '', stock: '', stockMin: 10, vencimiento: '', categoria: '', precio: '' }
     },
   },
 }
